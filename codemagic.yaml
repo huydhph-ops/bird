@@ -1,0 +1,24 @@
+workflows:
+  build-ipa:
+    name: Build Unsigned IPA
+    instance_type: mac_mini_m2
+    scripts:
+      - name: Unzip project
+        script: |
+          if [ ! -f "project.yml" ] && [ -f "SlingshotBirds.zip" ]; then
+            unzip -o SlingshotBirds.zip
+          fi
+      - name: Generate Xcode project
+        script: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build unsigned IPA
+        script: |
+          xcodebuild -project SlingshotBirds.xcodeproj -scheme SlingshotBirds \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/SlingshotBirds.app Payload/
+          zip -r SlingshotBirds.ipa Payload
+    artifacts:
+      - SlingshotBirds.ipa
